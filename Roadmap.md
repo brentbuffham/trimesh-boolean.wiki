@@ -1,5 +1,21 @@
 # Roadmap
 
+## v0.5.8 — Auto-Classifier (kill the heffalump checkbox)
+
+No caller should ever have to know what a "heffalump" is. Make `bmsBooleanOp({ classifier: "auto" })` the default:
+
+1. **Census** inputs — closed / open-one-loop / messy (via `shouldUseHeffalump`-style checks; messy → heffalump + auto pre-repair)
+2. **Run hybrid, then verify post-conditions:**
+   - *Partition check* — if intersection segments exist, BOTH meshes must have non-empty inside AND outside groups
+   - *Chain-closure check* — every intersection polyline closes or ends on a mesh boundary; a chain dying mid-mesh = guaranteed flood leak
+   - *Barrier constraint* — triangles sharing a segment edge classify to opposite sides
+3. **On any failure, re-run ONLY the classification stage with heffalump on the existing mega soup** — intersection/pool/split are classifier-independent, so this costs milliseconds, not a re-split
+4. **Report which path ran per mesh**, e.g. `classifier: { A: "hybrid", B: "heffalump (barrier gap)" }`
+
+Motivated by Known Issue #20 (silent partition failure on real mine data).
+
+---
+
 ## v0.6.0 — Intersection Robustness & Precision
 
 ### Problem Statement

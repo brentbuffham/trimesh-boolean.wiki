@@ -69,6 +69,16 @@ Boolean results built from inputs with no winding convention (e.g. survey DXF 3D
 
 `mergeSmallComponents` can absorb legitimate small zones into larger ones for double-crossing scenarios. **Workaround:** Use a lower threshold or skip merging for complex multi-crossing meshes.
 
+### 20. Hybrid Classifier: Flood Fill Leaks Through Barrier Gaps
+**Severity:** High — silent partition failure; planned fix is the v0.5.8 auto-classifier
+
+On real mine data (~190k-triangle survey vs an extruded prism), the hybrid classifier's flood fill leaked through a gap in the intersection barrier and the survey never partitioned — 3 components instead of 4, with no error. The heffalump classifier handles the same pair correctly. The v0.5.8 plan (see [[Roadmap]]) adds cheap post-condition checks and automatic heffalump fallback. **Workaround:** force the heffalump classifier for messy real-world meshes, or check `shouldUseHeffalump(trisA, trisB)` first.
+
+### 21. Fan-Sliver Re-Triangulation on Extreme Size Mismatch
+**Severity:** Medium — needle slivers misclassify and survive as visible "spurs"
+
+Splitting a giant triangle (e.g. a 50 m wall face) against a dense intersection chain makes `fanTriangulate()` emit dozens of needle slivers per face. They tile the face correctly but per-needle classification is coin-flip. Planned fix: switch to a chain-constrained CDT with aspect-ratio-bounding Steiner points when the size mismatch is extreme. **Workaround:** subdivide oversized faces at creation so triangle sizes are comparable.
+
 ---
 
 ## Backlog
