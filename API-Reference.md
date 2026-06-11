@@ -207,6 +207,34 @@ Merge an arbitrary selection of component soups into a single welded result.
 | `computeSignedVolume(tris)` | Signed volume via divergence theorem |
 | `computeProjectedArea(tris, plane)` | Projected footprint area |
 | `compute3DSurfaceArea(tris)` | True 3D surface area |
+| `orientSolid(soup, options?)` | Topological winding coherence + signed-volume direction (v0.5.7) |
+
+### `orientSolid(soup, options?)` (v0.5.7)
+
+Fixes "checkerboard normals" — meshes that are watertight but contain patches of flipped winding (common with survey DXF `3DFACE` input, which carries no winding convention). Per-triangle heuristics can't fix this; `orientSolid` does it topologically in two steps:
+
+1. **Coherence** — flood-fill across shared manifold edges, flipping each neighbour so adjacent triangles traverse their shared edge in opposite directions. Pure topology — no centroid rays, no Z-up guessing. After this, every triangle in a connected component agrees.
+2. **Direction** — one global decision per component via signed volume: negative volume means the coherent family points inward, so the whole component is flipped. Exact for closed components; open sheets are left as-coherent.
+
+Propagation deliberately does not cross non-manifold edges (3+ triangles), where orientation is ambiguous. The input soup is not mutated.
+
+- **options.outward**: `boolean` (default `true`) — closed components face outward; set `false` for inward
+- **Returns**: `{ soup, diagnostics }` where diagnostics is `{ components, flippedForCoherence, componentsFlippedForDirection, windingViolationsBefore, windingViolationsAfter, signedVolume, closedComponents, openComponents }`
+
+```javascript
+import { orientSolid, computeSignedVolume } from 'trimesh-boolean';
+
+var oriented = orientSolid(booleanResult.soup);
+console.log(oriented.diagnostics.windingViolationsBefore, '→',
+            oriented.diagnostics.windingViolationsAfter); // e.g. 16000 → 0
+console.log('volume:', oriented.diagnostics.signedVolume);
+```
+
+---
+
+## Repair Functions
+
+See [[Mesh Repair]] for the full repair pipeline (`repairMesh`), the honest closer `closeSolid()` (v0.5.7), and all standalone repair functions.
 
 ---
 
