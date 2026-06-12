@@ -1,4 +1,4 @@
-**trimesh-boolean** v0.5.7
+**trimesh-boolean** v0.5.8
 
 - [[Home]]
 - [[Getting Started]]

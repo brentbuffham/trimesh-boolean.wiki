@@ -1,8 +1,8 @@
 # Roadmap
 
-## v0.5.8 — Auto-Classifier (kill the heffalump checkbox)
+## v0.5.8 — Auto-Classifier (kill the heffalump checkbox) — SHIPPED
 
-No caller should ever have to know what a "heffalump" is. Make `bmsBooleanOp({ classifier: "auto" })` the default:
+Implemented in v0.5.8 (together with the fan-sliver guard, Known Issue #21). `bmsBooleanOp({ classifier: "auto" })` is the default:
 
 1. **Census** inputs — closed / open-one-loop / messy (via `shouldUseHeffalump`-style checks; messy → heffalump + auto pre-repair)
 2. **Run hybrid, then verify post-conditions:**
@@ -12,7 +12,7 @@ No caller should ever have to know what a "heffalump" is. Make `bmsBooleanOp({ c
 3. **On any failure, re-run ONLY the classification stage with heffalump on the existing mega soup** — intersection/pool/split are classifier-independent, so this costs milliseconds, not a re-split
 4. **Report which path ran per mesh**, e.g. `classifier: { A: "hybrid", B: "heffalump (barrier gap)" }`
 
-Motivated by Known Issue #20 (silent partition failure on real mine data).
+Motivated by Known Issue #20 (silent partition failure on real mine data). The post-condition checks are exported standalone as `verifyBmsClassification()`.
 
 ---
 

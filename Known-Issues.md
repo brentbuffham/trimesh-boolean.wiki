@@ -55,6 +55,16 @@ Merged boolean results can contain regions of opposite winding (user-flipped nor
 
 Degenerate loop input could send the Constrainautor CDT path into an infinite loop, freezing the browser tab. Guarded in the `boundaryLoops` rewrite.
 
+### 20. Hybrid Classifier: Flood Fill Leaks Through Barrier Gaps
+**Status:** RESOLVED (v0.5.8) by the auto-classifier
+
+On real mine data (~190k-triangle survey vs an extruded prism), the hybrid classifier's flood fill leaked through a gap in the intersection barrier and the survey never partitioned — 3 components instead of 4, with no error. Since v0.5.8 `bmsBooleanOp` defaults to `classifier: "auto"`: census (non-manifold → heffalump + pre-repair), hybrid run, then partition / chain-closure / barrier post-condition verification via the new `verifyBmsClassification()`; any failure re-runs only the classification stage with the heffalump on the existing mega soup, per mesh. `result.classifier` reports which path ran (e.g. `{ A: "hybrid", B: "heffalump (partition)" }`). No caller needs a Force Heffalump checkbox anymore.
+
+### 21. Fan-Sliver Re-Triangulation on Extreme Size Mismatch
+**Status:** RESOLVED (v0.5.8) by the fan-sliver guard
+
+Splitting a giant triangle (e.g. a 50 m wall face) against a dense intersection chain made the fan triangulators emit needle slivers from the face's far corners to every chain point — coin-flip classification and visible "spurs". Since v0.5.8 both fan triangulators detect extreme triangle/chain size mismatch (max edge ≥ 32× chain spacing, ≥ 16 chain points) and switch to a chain-constrained CDT seeded with graded chain-offset rows plus an interior hex lattice. Added points are strictly interior — no T-junctions. Regression result: needles (normalised aspect > 100) from ~160 to 0.
+
 ### 19. Checkerboard Normals on Watertight Results
 **Status:** RESOLVED (v0.5.7) by `orientSolid()`
 
@@ -68,16 +78,6 @@ Boolean results built from inputs with no winding convention (e.g. survey DXF 3D
 **Severity:** Low
 
 `mergeSmallComponents` can absorb legitimate small zones into larger ones for double-crossing scenarios. **Workaround:** Use a lower threshold or skip merging for complex multi-crossing meshes.
-
-### 20. Hybrid Classifier: Flood Fill Leaks Through Barrier Gaps
-**Severity:** High — silent partition failure; planned fix is the v0.5.8 auto-classifier
-
-On real mine data (~190k-triangle survey vs an extruded prism), the hybrid classifier's flood fill leaked through a gap in the intersection barrier and the survey never partitioned — 3 components instead of 4, with no error. The heffalump classifier handles the same pair correctly. The v0.5.8 plan (see [[Roadmap]]) adds cheap post-condition checks and automatic heffalump fallback. **Workaround:** force the heffalump classifier for messy real-world meshes, or check `shouldUseHeffalump(trisA, trisB)` first.
-
-### 21. Fan-Sliver Re-Triangulation on Extreme Size Mismatch
-**Severity:** Medium — needle slivers misclassify and survive as visible "spurs"
-
-Splitting a giant triangle (e.g. a 50 m wall face) against a dense intersection chain makes `fanTriangulate()` emit dozens of needle slivers per face. They tile the face correctly but per-needle classification is coin-flip. Planned fix: switch to a chain-constrained CDT with aspect-ratio-bounding Steiner points when the size mismatch is extreme. **Workaround:** subdivide oversized faces at creation so triangle sizes are comparable.
 
 ---
 
