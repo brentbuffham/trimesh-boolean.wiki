@@ -44,7 +44,47 @@ Run the full BMS pipeline. Both meshes are split into a unified mega soup where 
 - **operation**: `"subtract"` | `"union"` | `"intersect"` — omit to get groups only
 - **options.preRepair**: `boolean` — resolve T-junctions + weld before splitting
 - **options.tolerance**: `number` — vertex pool merge tolerance
-- **Returns**: `{ groups, segments, polylines, meshEdgePolys, componentWalks, megaSoup, pool }`
+- **options.indexed**: `boolean` — also attach `result.indexed`, a compact indexed twin of the groups (shared points pool + per-group `[i,j,k]` triples). Back-compatible; the soup `groups` are unchanged. See [Indexed Group Output](#indexed-group-output).
+- **Returns**: `{ groups, segments, polylines, meshEdgePolys, componentWalks, megaSoup, pool }` — plus `indexed` when `{ indexed: true }` is passed
+
+### Indexed Group Output
+
+The pipeline's native output is **triangle soup** — every triangle carries its own three `{x,y,z}` vertex objects. That form is simple but stores each shared vertex many times (~5–10× heavier than an indexed mesh). For a multi-million-triangle result, use the **indexed twin**: one shared vertex pool plus per-group `[i,j,k]` index triples. The pool is shared **across all four groups**, so the `aInside`/`aOutside` (and `bInside`/`bOutside`) seam welds automatically.
+
+Purely additive — the soup `groups` are never modified. Opt in on `bmsBooleanOp` with `{ indexed: true }`, or call `indexGroups` on any soup groups.
+
+#### `indexGroups(groups, tolerance?)`
+
+Convert soup split groups (`{ v0, v1, v2 }` triangles) into a compact indexed representation.
+
+- **groups**: `{ aInside?, aOutside?, bInside?, bOutside? }` — soup groups from `splitMeshPair`, `bmsBooleanOp`, etc.
+- **tolerance**: `number` — vertex-weld quantization in world units (default: `1e-4`)
+- **Returns**: `{ points, groups }` — `points` is a shared `Vertex[]` pool; `groups` is `{ aInside, aOutside, bInside, bOutside }`, each an array of `[i, j, k]` index triples into `points`
+
+```javascript
+import { bmsBooleanOp, indexGroups, splitMeshPair } from 'trimesh-boolean';
+
+// Opt in on the pipeline result...
+var bms = bmsBooleanOp(meshA, meshB, 'subtract', { indexed: true });
+// bms.indexed = { points: Vertex[], groups: { aInside: [i,j,k][], ... } }
+
+// ...or index any soup groups after the fact:
+var indexed = indexGroups(splitMeshPair(meshA, meshB).groups, 1e-4);
+```
+
+#### `indexGroupsToTypedArrays(indexed)`
+
+Flatten indexed groups into typed arrays for transfer or GPU upload. Positions are the **same shared pool** across all groups (indices are global), so one position buffer can back every group's index buffer.
+
+- **indexed**: the return value of `indexGroups`
+- **Returns**: `{ positions, index }` — `positions` is a `Float64Array` of `[x,y,z,...]`; `index` is `{ aInside, aOutside, bInside, bOutside }`, each a `Uint32Array` of flattened triangle indices
+
+```javascript
+import { indexGroupsToTypedArrays } from 'trimesh-boolean';
+
+var flat = indexGroupsToTypedArrays(bms.indexed);
+// flat.positions -> Float64Array, flat.index.aInside -> Uint32Array, ...
+```
 
 ### `bmsIntersect(trisA, trisB, options?)`
 
