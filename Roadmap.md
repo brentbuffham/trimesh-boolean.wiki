@@ -49,6 +49,8 @@ Options ranging from lowering the rejection threshold to full coplanar polygon i
 
 ## Future Ideas
 
+- ~~**Integer-id connected components** (drop `toFixed` string keys at scale)~~ — **done (0.5.12):** `findConnectedComponentsPooled`, `splitToComponents({ pooled: true })`, and soup-free `decomposeIndexedGroups`. See [[API Reference|API-Reference#scaling-at-millions-of-triangles]].
+- **Integer-id classic pipeline** — the remaining `toFixed` sites (`bmsSplit`, `heffalumpClassify`, `classifyTriangles`, `splitTriangles`, `fillOpenLoops`, `resolveTJunctions`, `math.vKey`) still use string keys; porting them off `vKey` risks the classic pipeline, so left as future work.
 - **Web Worker offloading** for large meshes (100K+ triangles)
 - **Streaming/chunked processing** for very large surfaces
 - **Selectable gap filling** — detect loops, then fill only user-selected ones

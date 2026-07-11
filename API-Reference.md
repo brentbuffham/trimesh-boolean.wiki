@@ -176,17 +176,55 @@ Reclassify a connected region — flood fill from a seed triangle to move all co
 | Function | Description |
 |----------|-------------|
 | `findConnectedComponents(soup)` | Split a soup into connected components via shared edges |
-| `splitToComponents(groups)` | Decompose 4 split groups into per-component list |
+| `findConnectedComponentsPooled(soup, options?)` | Integer-id twin — same result, no `toFixed` string keys (see [Scaling](#scaling-at-millions-of-triangles)) |
+| `splitToComponents(groups, options?)` | Decompose 4 split groups into per-component list (`{ pooled: true }` for the fast path) |
+| `connectedComponentsIndexed(tris)` | Components of an already-indexed mesh via shared-vertex union-find |
+| `decomposeIndexedGroups(indexed, smallThreshold?)` | Decompose indexed groups (shared pool + `[i,j,k]`) — soup-free |
 | `mergeSmallComponents(comps, threshold?)` | Merge small fragments into nearest same-group neighbor |
+| `mergeSmallIndexedComponents(comps, threshold)` | Fold small indexed components into the largest |
 | `mergeComponents(picks)` | Merge user-selected component soups into welded result |
 | `selectSplits(groups, selections)` | Select specific groups with optional flip |
 
-### `splitToComponents(groups)`
+### `splitToComponents(groups, options?)`
 
 Decompose each of the 4 split groups into connected components.
 
 - **groups**: `{ aInside, aOutside, bInside, bOutside }` from `splitMeshPair`
+- **options.pooled**: `boolean` — route each group through `findConnectedComponentsPooled` (identical result, no `toFixed` string keys). Default off.
+- **options.tolerance**: `number` — vertex-weld quantization for the pooled path (default `1e-6`)
 - **Returns**: `[{ mesh: "A"|"B", side: "inside"|"outside", index: number, soup: Triangle[], triCount: number }, ...]` — sorted largest-first within each group
+
+### Scaling at millions of triangles
+
+`findConnectedComponents` and the default `splitToComponents` key their edge map on `toFixed(6)` **strings**; at millions of triangles that string hashing dominates time and heap. Three opt-in, back-compatible integer-id paths avoid it — the default string paths are unchanged.
+
+#### `findConnectedComponentsPooled(soup, options?)`
+
+Same shared-**edge** adjacency and largest-first ordering as `findConnectedComponents`, but each distinct vertex is hashed to an integer id so the edge map uses integer keys (`lo * P + hi`) instead of string concatenation. Identical result on clean input.
+
+- **options.tolerance**: `number` — vertex-weld quantization (default `1e-6`, mirroring the default's 6-dp rounding)
+- **Returns**: `Triangle[][]` — components, largest-first
+
+#### `connectedComponentsIndexed(tris)`
+
+Components of an **already-indexed** mesh via shared-**vertex** union-find over pool ids — O(N·α(N)), no soup, no string keys.
+
+- **tris**: `[[i,j,k], ...]` — index triples into a shared points pool
+- **Returns**: `[[[i,j,k], ...], ...]` — an array of components, each an array of its index-triple triangles
+
+> **Vertex vs edge:** union-find groups by shared **vertex**, which is *coarser* than the soup path's shared **edge** relation (it also joins triangles meeting at a single vertex). On a clean, seam-welded boolean result the two agree; on meshes with genuine vertex-only touches the indexed decompose yields fewer, larger components. For an exact edge-based partition over soup, use `findConnectedComponentsPooled`.
+
+#### `decomposeIndexedGroups(indexed, smallThreshold?)`
+
+Decompose the four indexed groups (from `indexGroups(...)` or `bmsBooleanOp(..., { indexed: true }).indexed`) into connected components — the indexed twin of `splitToComponents`, keeping the `[i,j,k]` form.
+
+- **indexed**: `{ points, groups: { aInside, aOutside, bInside, bOutside } }`
+- **smallThreshold**: `number` — components below this triangle count are folded into their group's largest (default `0` = off)
+- **Returns**: `[{ mesh, side, group, index, points, triangles, triCount }, ...]` where `triangles` are `[i,j,k]` triples into the shared `points`
+
+#### `mergeSmallIndexedComponents(comps, threshold)`
+
+Fold indexed components below `threshold` triangles into the largest component. Mirrors `mergeSmallComponents` for the indexed representation.
 
 ### `mergeSmallComponents(comps, threshold?)`
 
