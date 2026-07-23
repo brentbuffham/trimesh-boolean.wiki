@@ -107,7 +107,9 @@ Each step is available as a standalone function:
 | Function | Description |
 |----------|-------------|
 | `deduplicateSeamVertices(tris, tol?)` | Merge coincident seam vertices |
-| `resolveTJunctions(soup, tol?, maxPasses?)` | Split edges at T-junction vertices |
+| `resolveTJunctions(soup, tol?, maxPasses?)` | Split edges at T-junction vertices (legacy `toFixed` keys — can tear; prefer the hole-free variant) |
+| `resolveTJunctionsHoleFree(soup, tol?, maxPasses?)` | **Hole-free** T-junction resolution (shared welded identity, near-edge snap) — see below |
+| `cancelCoincidentFaces(soup, tol?)` | Cancel exact opposite-winding coincident pairs (zero-thickness membranes) |
 | `weldVertices(tris, tolerance)` | Merge vertices within tolerance -> indexed mesh |
 | `weldedToSoup(weldedTris)` | Convert indexed mesh back to soup |
 | `removeDegenerateTriangles(tris, minArea?, sliverRatio?)` | Remove zero-area and sliver triangles |
@@ -124,6 +126,44 @@ Each step is available as a standalone function:
 | `weldBoundaryVertices(tris, tolerance)` | Weld boundary-only vertices |
 | `soupToIndexed(tris, tolerance)` | Alias for `weldVertices` |
 | `indexedToSoup(weldedTris)` | Alias for `weldedToSoup` |
+
+## Hole-Free T-Junction Repair (v0.6.2+)
+
+Polygon/prism cuts on **battered** (near- but not-quite-vertical) walls leave two artifacts where the
+cut grazes a triangle near an edge: sub-tolerance slivers weld back with **reverse winding**
+(zero-thickness membrane pairs), and the off-edge crossing vertex becomes a **T-junction**. Both
+preserve volume but z-fight on render and break downstream tooling.
+
+The legacy `resolveTJunctions` keys vertices with `toFixed()` strings, so two triangles sharing an edge
+can disagree on that edge's split points and the mesh **tears open**. The hole-free pair fixes both
+artifacts **without opening the mesh**:
+
+```js
+import { cancelCoincidentFaces, resolveTJunctionsHoleFree } from "trimesh-boolean";
+
+var soup = cancelCoincidentFaces(piece, weldEps);      // 1) drop the zero-thickness membranes
+soup = resolveTJunctionsHoleFree(soup, weldEps);       // 2) resolve remaining T-junctions hole-free
+```
+
+- **Identity** is a **neighbourhood-weld integer pool** (`round(x/eps)` + 27-cell search), so both
+  triangles across a shared edge resolve to the *same* ids and split that edge identically.
+- `cancelCoincidentFaces` cancels only *exact* opposite-winding coincident pairs — safer than
+  `removeOverlappingTriangles`, which can delete genuinely-distinct near-coincident wall triangles.
+- `resolveTJunctionsHoleFree` re-triangulates each affected triangle with a **local-frame Delaunay**
+  pass (never a corner fan) and re-orients each sub-triangle to the source normal.
+
+### v0.6.5 — near-edge snap
+
+A seam T-junction usually places the hanging vertex *within tolerance* of the host edge but not exactly
+**on** it. Inserting that raw off-edge vertex left near-collinear points → Delaunay slivers, some dropped
+as "outside parent" → holes, and the vertex stayed a T-junction on the new sub-edges. Each on-edge hit
+is now **snapped to its perpendicular projection** (the point exactly on the host edge) so the fan tiles
+the parent exactly; the snap moves the point ≤ `eps`, so the next pass's weld re-merges it — still
+hole-free.
+
+Measured on a flat 10 m triangle with four 0.5 mm-off hits — **before:** `tj 8 → 7`, min sub-area
+`2.5e-4` (wafer slivers) + open edges on real solids; **after:** `tj 8 → 0`, min sub-area `0.25`, no new
+open edges, identical at local **and** UTM (478000, 6772000) scale.
 
 ## Usage Examples
 

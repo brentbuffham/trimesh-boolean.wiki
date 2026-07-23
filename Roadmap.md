@@ -1,5 +1,17 @@
 # Roadmap
 
+## v0.6.5 — Hole-free T-junction near-edge snap — SHIPPED
+
+`resolveTJunctionsHoleFree` snaps each on-edge hit to its perpendicular projection (the point exactly on
+the host edge) before re-triangulating, instead of inserting the neighbour's raw off-edge vertex. Boolean/
+clip seams place the hanging vertex *within tolerance* of the edge but not on it; the raw insert left
+wafer-thin Delaunay slivers, dropped some as "outside parent" (→ holes), and left the vertex a residual
+T-junction. Now the fan tiles the parent exactly. Measured (flat 10 m triangle, 0.5 mm-off hits): before
+`tj 8→7` / min sub-area `2.5e-4`; after `tj 8→0` / min sub-area `0.25`, no new open edges, local + UTM.
+See [[Mesh Repair]]. (v0.6.2–0.6.4 introduced the hole-free pair + on-edge perf fixes.)
+
+---
+
 ## v0.5.8 — Auto-Classifier (kill the heffalump checkbox) — SHIPPED
 
 Implemented in v0.5.8 (together with the fan-sliver guard, Known Issue #21). `bmsBooleanOp({ classifier: "auto" })` is the default:
