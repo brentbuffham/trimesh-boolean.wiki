@@ -1,5 +1,15 @@
 # Roadmap
 
+## v0.7.6 — Corner near-miss: no needle across a split edge — SHIPPED
+
+When two meshes have corners a few microns apart (a solid extruded from a polygon drawn on a wall vertex),
+the vertex pool merges them, but `bmsRetriangulate` matched pool vertices to the host triangle's corners by
+exact key only. The merged vertex entered the CDT a hair from the corner and was capped across a split edge:
+a 28 m x 1 µm needle on Kirra's WALL x EXTRUDED405 split. 0.7.6 treats a pool vertex within the pool
+tolerance of a corner AS that corner. Real-pair regression test (shifted to a local origin). See [[BMS Pipeline]].
+
+Releases 0.6.6 – 0.7.5 are recorded in the repository's `CHANGELOG.md`.
+
 ## v0.6.5 — Hole-free T-junction near-edge snap — SHIPPED
 
 `resolveTJunctionsHoleFree` snaps each on-edge hit to its perpendicular projection (the point exactly on
